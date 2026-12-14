@@ -298,10 +298,10 @@ function play(id) {
   } catch (e) { }
 }
 
-/* ふりがな */
+/* ふりがな（《》の直前の漢字の並びがルビの対象） */
 function R(s) {
   if (!settings.furigana) return s.replace(/《[^》]*》/g, "");
-  return s.replace(/([^《]+)《([^》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>");
+  return s.replace(/([\u3400-\u4DBF\u4E00-\u9FFF\u3005\u30F6]+)《([^》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>");
 }
 function plain(s) { return String(s).replace(/《[^》]*》/g, ""); }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -510,9 +510,11 @@ function splitRuby(sent, pStart, pLen) {
   let out = "", p = 0, i = 0;
   const tokens = [];
   while (i < sent.length) {
-    const m = sent.slice(i).match(/^([^《]+)《([^》]+)》/);
-    if (m) { tokens.push({ text: m[1], ruby: m[2] }); i += m[0].length; }
-    else { tokens.push({ text: sent[i], ruby: null }); i += 1; }
+    const m = sent.slice(i).match(/^([\s\S]*?)([\u3400-\u4DBF\u4E00-\u9FFF\u3005\u30F6]+)《([^》]+)》/);
+    if (!m) { for (const ch of sent.slice(i)) tokens.push({ text: ch, ruby: null }); break; }
+    for (const ch of m[1]) tokens.push({ text: ch, ruby: null });
+    tokens.push({ text: m[2], ruby: m[3] });
+    i += m[0].length;
   }
   tokens.forEach(tk => {
     const start = p, end = p + tk.text.length;
